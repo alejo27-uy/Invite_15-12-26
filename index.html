@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dinner & Drinks 15/12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Lora:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  /* Una sola hoja de papel, como la invitación: mármol gris con vetas doradas arriba y abajo,
+     columna angosta centrada, formulario de líneas finas. Tema único a propósito. */
+  :root {
+    color-scheme: light;
+    --paper: #f7f2ed;
+    --ink: #2b2623;
+    --ink-soft: #6d635c;
+    --gold: #a9770c;
+    --gold-light: #e2b445;
+    --line: #d9c7a3;
+    --error: #a3341f;
+    --display: "Cormorant Garamond", "Times New Roman", serif;
+    --body: "Lora", Georgia, serif;
+    --script: "Pinyon Script", "Snell Roundhand", cursive;
+  }
+  * { box-sizing: border-box; }
+  html { background: #e9e2da; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.5;
+    max-width: 560px;
+    margin-inline: auto;
+    min-height: 100%;
+    box-shadow: 0 0 40px rgba(60, 45, 20, .12);
+  }
+  .marble { display: block; width: 100%; height: 130px; }
+  .marble.bottom { transform: scale(-1, -1); margin-top: 40px; }
+  main { padding: 8px 28px 0; display: flex; flex-direction: column; gap: 30px; }
+
+  header { text-align: center; display: flex; flex-direction: column; gap: 4px; }
+  .script { font-family: var(--script); font-size: 34px; line-height: 1.1; color: var(--ink); }
+  h1 {
+    font-family: var(--display); font-weight: 400; color: var(--gold);
+    font-size: clamp(52px, 16vw, 78px); line-height: .95; margin: 0; text-wrap: balance;
+  }
+  .rule { display: flex; align-items: center; gap: 14px; color: var(--gold); margin: 14px auto 0; width: min(100%, 340px); }
+  .rule::before, .rule::after { content: ""; flex: 1; height: 1px; background: var(--gold); opacity: .7; }
+  .rule svg { width: 44px; height: 16px; }
+
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; text-align: left; }
+  .fact { display: flex; gap: 12px; align-items: center; }
+  .fact.wide { grid-column: 1 / -1; justify-content: center; text-align: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0; }
+  .fact svg { width: 30px; height: 30px; flex: none; stroke: var(--gold); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .fact strong { font-weight: 600; letter-spacing: .01em; }
+  .fact span { display: block; }
+
+  .intro { text-align: center; color: var(--ink-soft); margin: 0; text-wrap: pretty; }
+  .intro b { color: var(--ink); font-weight: 600; }
+
+  form { display: flex; flex-direction: column; gap: 22px; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  legend, label.lbl { padding: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin-bottom: 8px; display: block; }
+  .choices { display: grid; gap: 10px; }
+  .choices.two { grid-template-columns: 1fr 1fr; }
+  .choice { position: relative; }
+  .choice input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .choice span {
+    display: block; text-align: center; padding: 13px 10px; border: 1px solid var(--line);
+    border-radius: 2px; background: rgba(255,255,255,.45); transition: background .15s, border-color .15s, color .15s;
+  }
+  .choice input:checked + span { background: var(--gold); border-color: var(--gold); color: #fff; }
+  .choice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .field { display: flex; flex-direction: column; min-width: 0; }
+  input[type=text], select, textarea {
+    font: inherit; font-size: 17px; color: var(--ink); background: transparent; width: 100%;
+    border: 0; border-bottom: 1px solid var(--gold); border-radius: 0; padding: 8px 2px; appearance: none;
+  }
+  select { background-image: linear-gradient(45deg, transparent 50%, var(--gold) 50%), linear-gradient(135deg, var(--gold) 50%, transparent 50%); background-position: calc(100% - 12px) 55%, calc(100% - 6px) 55%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 26px; }
+  textarea { resize: vertical; min-height: 44px; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; border-bottom: 2px solid var(--ink); padding-bottom: 7px; }
+  .hint { font-size: 14px; color: var(--ink-soft); margin: 6px 0 0; }
+  .err { font-size: 14px; color: var(--error); margin: 6px 0 0; min-height: 0; }
+  .err:empty { display: none; }
+  [hidden] { display: none !important; }
+
+  .send { border: 0; cursor: pointer; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none;
+    background: var(--gold); color: #fff; font-family: var(--body); font-size: 18px; font-weight: 600;
+    padding: 16px 18px; border-radius: 2px; letter-spacing: .02em;
+  }
+  .send[disabled] { opacity: .6; cursor: progress; }
+  .send:focus-visible, .ghost:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .after { border: 1px solid var(--line); background: rgba(255,255,255,.5); padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+  .after p { margin: 0; }
+  .ghost { font: inherit; font-size: 15px; background: none; border: 1px solid var(--gold); color: var(--gold); padding: 9px 14px; border-radius: 2px; cursor: pointer; align-self: center; }
+  footer { text-align: center; color: var(--ink-soft); font-size: 15px; }
+  footer p { margin: 0; text-wrap: pretty; }
+
+  @media (max-width: 400px) {
+    main { padding-inline: 20px; }
+    .row { grid-template-columns: 1fr; }
+    .facts { grid-template-columns: 1fr; justify-items: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { .choice span { transition: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="stone" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.022" numOctaves="5" seed="7"/>
+      <feColorMatrix values="1.5 0 0 0 -0.18  1.5 0 0 0 -0.2  1.5 0 0 0 -0.16  0 0 0 0 1"/>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="glitter" x="-5%" y="-30%" width="110%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5"/>
+    </filter>
+    <linearGradient id="gold" x1="0" x2="1">
+      <stop offset="0" stop-color="#c9951f"/><stop offset=".3" stop-color="#f1cf6a"/>
+      <stop offset=".55" stop-color="#b9820f"/><stop offset=".8" stop-color="#f3d77c"/><stop offset="1" stop-color="#c08a14"/>
+    </linearGradient>
+    <symbol id="band" viewBox="0 0 800 200" preserveAspectRatio="none">
+      <path filter="url(#stone)" d="M0,0H800V110C730,150 660,85 580,122C500,160 440,190 360,152C280,114 220,165 140,136C80,114 40,146 0,126Z"/>
+      <g fill="none" stroke="url(#gold)" stroke-linecap="round" filter="url(#glitter)">
+        <path stroke-width="7" d="M0,126C40,146 80,114 140,136C220,165 280,114 360,152C440,190 500,160 580,122C660,85 730,150 800,110"/>
+        <path stroke-width="5" d="M0,58C110,18 220,104 340,66C450,32 520,86 640,48C700,30 760,58 800,38"/>
+        <path stroke-width="3.5" d="M420,0C470,40 560,60 640,48"/>
+        <path stroke-width="3" d="M0,92C60,70 110,96 170,84"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<svg class="marble" aria-hidden="true"><use href="#band"/></svg>
+
+<main>
+  <header>
+    <div class="script">Confirmá tu asistencia a</div>
+    <h1>Dinner &amp; Drinks</h1>
+    <div class="rule" aria-hidden="true">
+      <svg viewBox="0 0 44 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M22 8c-4-6-12-6-12 0s8 6 12 0 12-6 12 0-8 6-12 0z"/></svg>
+    </div>
+  </header>
+
+  <section class="facts" aria-label="Datos del evento">
+    <div class="fact">
+      <svg viewBox="0 0 32 32"><rect x="5" y="8" width="22" height="19" rx="3"/><path d="M5 14h22M11 5v6M21 5v6"/></svg>
+      <div><span><strong>Martes</strong></span><span><strong>15 de diciembre</strong></span></div>
+    </div>
+    <div class="fact">
+      <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M16 10v6l4 3"/></svg>
+      <div><span><strong>20:00 a 00:00 hs</strong></span></div>
+    </div>
+    <div class="fact wide">
+      <svg viewBox="0 0 32 32"><path d="M16 28s-8-8.5-8-14a8 8 0 0 1 16 0c0 5.500-8 14-8 14z"/><circle cx="16" cy="14" r="3"/></svg>
+      <div><span><strong>Los Corrales 19</strong></span><span><strong>Ayres de Pilar</strong></span></div>
+    </div>
+  </section>
+
+  <p class="intro">El barrio nos pide los datos de cada invitado para autorizar el ingreso en la guardia. Completá el formulario <b>antes del viernes 11 de diciembre</b>.</p>
+
+  <form id="rsvp" novalidate>
+    <fieldset>
+      <legend>¿Venís?</legend>
+      <div class="choices two">
+        <label class="choice"><input type="radio" name="asiste" id="asiste-si" value="si" checked><span>Sí, voy</span></label>
+        <label class="choice"><input type="radio" name="asiste" id="asiste-no" value="no"><span>No puedo</span></label>
+      </div>
+    </fieldset>
+
+    <div class="row">
+      <div class="field">
+        <label class="lbl" for="nombre">Nombre</label>
+        <input type="text" id="nombre" autocomplete="given-name" autocapitalize="words">
+        <p class="err" id="err-nombre" role="alert"></p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="apellido">Apellido</label>
+        <input type="text" id="apellido" autocomplete="family-name" autocapitalize="words">
+        <p class="err" id="err-apellido" role="alert"></p>
+      </div>
+    </div>
+
+    <div id="solo-si" style="display:contents">
+      <div class="field">
+        <label class="lbl" for="dni">DNI</label>
+        <input type="text" id="dni" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="Sin puntos">
+        <p class="hint">Como figura en el documento. Si tenés pasaporte u otro documento, escribí el número tal cual.</p>
+        <p class="err" id="err-dni" role="alert"></p>
+      </div>
+
+      <fieldset>
+        <legend>¿Cómo venís?</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="traslado" id="tr-auto" value="Voy en mi auto" checked><span>Voy en mi auto</span></label>
+          <label class="choice"><input type="radio" name="traslado" id="tr-otro" value="Voy en el auto de otro invitado"><span>Voy en el auto de otro invitado</span></label>
+          <label class="choice"><input type="radio" name="traslado" id="tr-remis" value="Voy en remís o app"><span>Voy en remís o app</span></label>
+        </div>
+        <p class="hint">Nos ayuda a prever el estacionamiento.</p>
+      </fieldset>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="nota">Comentario (opcional)</label>
+      <textarea id="nota" rows="1" maxlength="200"></textarea>
+    </div>
+
+    <button type="submit" class="send" id="enviar">Confirmar asistencia</button>
+    <p class="err" id="err-envio" role="alert"></p>
+  </form>
+
+  <section class="after" id="listo" hidden tabindex="-1">
+    <p class="script" id="listo-titulo">¡Listo!</p>
+    <p id="listo-texto"></p>
+    <button type="button" class="ghost" id="otro">Cargar otra persona</button>
+  </section>
+
+  <footer>
+    <p>El día del evento, en la guardia decí que vas a <strong>Los Corrales 19</strong> y tené el DNI a mano.</p>
+  </footer>
+</main>
+
+<svg class="marble bottom" aria-hidden="true"><use href="#band"/></svg>
+
+<script>
+  // Clave pública de Supabase: solo permite insertar confirmaciones, no leerlas.
+  const SUPABASE_URL = "https://tezcnqrzkpvqvumrjhqi.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_dKt5Fd2ZIbzFDrzve7kucg_9CuWGedh";
+
+  const $ = id => document.getElementById(id);
+  const form = $("rsvp"), boton = $("enviar");
+  const asiste = () => form.asiste.value === "si";
+  const clean = s => s.trim().replace(/\s+/g, " ");
+  const dniLimpio = () => clean($("dni").value).replace(/[.\s-]/g, "");
+
+  function validar() {
+    const errores = {};
+    if (!clean($("nombre").value)) errores.nombre = "Escribí tu nombre.";
+    if (!clean($("apellido").value)) errores.apellido = "Escribí tu apellido.";
+    if (asiste()) {
+      const dni = dniLimpio();
+      if (!dni) errores.dni = "El barrio exige el DNI para dejarte entrar.";
+      else if (!/^[A-Za-z0-9]{6,11}$/.test(dni)) errores.dni = "Revisá el número: van entre 6 y 11 caracteres, sin puntos.";
+    }
+    ["nombre", "apellido", "dni"].forEach(k => { $("err-" + k).textContent = errores[k] || ""; });
+    return Object.keys(errores);
+  }
+
+  function actualizar() {
+    $("solo-si").style.display = asiste() ? "contents" : "none";
+    boton.textContent = asiste() ? "Confirmar asistencia" : "Avisar que no voy";
+  }
+
+  form.addEventListener("change", actualizar);
+  form.addEventListener("input", () => { if (document.querySelector(".err:not(:empty)")) validar(); });
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    $("err-envio").textContent = "";
+    const faltan = validar();
+    if (faltan.length) { $(faltan[0]).focus(); return; }
+    const va = asiste(), nombre = clean($("nombre").value);
+    const fila = {
+      asiste: va,
+      nombre: nombre,
+      apellido: clean($("apellido").value),
+      dni: va ? dniLimpio() : null,
+      traslado: va ? form.traslado.value : null,
+      comentario: clean($("nota").value) || null
+    };
+    boton.disabled = true; boton.textContent = "Enviando…";
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/confirmaciones", {
+        method: "POST",
+        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify(fila)
+      });
+      if (!r.ok) throw new Error(r.status);
+      form.hidden = true;
+      $("listo-titulo").textContent = va ? "¡Listo, " + nombre + "!" : "Gracias por avisar";
+      $("listo-texto").textContent = va
+        ? "Quedaste anotado. Te esperamos el martes 15 de diciembre a las 20:00 hs."
+        : "Lamentamos que no puedas venir. Ya registramos tu respuesta.";
+      $("listo").hidden = false; $("listo").focus();
+    } catch (_) {
+      $("err-envio").textContent = "No se pudo guardar tu confirmación. Revisá tu conexión y probá de nuevo.";
+    } finally {
+      boton.disabled = false; actualizar();
+    }
+  });
+
+  $("otro").addEventListener("click", () => {
+    form.reset(); $("listo").hidden = true; form.hidden = false; actualizar(); $("nombre").focus();
+  });
+
+  actualizar();
+</script>
+</body>
+</html>
