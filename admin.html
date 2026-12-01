@@ -70,12 +70,7 @@
     <p class="sub">Dinner &amp; Drinks · martes 15 de diciembre · Los Corrales 19, Ayres de Pilar</p>
   </header>
 
-  <form class="login" id="login">
-    <label for="clave">Clave de administración</label>
-    <input type="password" id="clave" autocomplete="current-password" required>
-    <button class="primary" id="entrar" type="submit">Ver inscriptos</button>
-    <p class="msg" id="msg" role="alert"></p>
-  </form>
+  <p class="msg" id="msg" role="alert">Cargando inscriptos…</p>
 
   <section id="panel" hidden>
     <div style="display:flex;flex-direction:column;gap:20px">
@@ -89,14 +84,13 @@
 
       <div class="bar">
         <button class="ghost" id="actualizar" type="button">Actualizar</button>
-        <button class="ghost" id="copiar" type="button">Copiar listado para la guardia</button>
         <button class="ghost" id="csv" type="button">Descargar CSV</button>
         <span class="stamp" id="stamp"></span>
       </div>
 
       <h2>Confirmados</h2>
       <div class="wrap"><table>
-        <thead><tr><th>#</th><th>Apellido</th><th>Nombre</th><th>DNI</th><th>Traslado</th><th>Comentario</th><th>Cargado</th><th>Estado</th></tr></thead>
+        <thead><tr><th>#</th><th>Apellido</th><th>Nombre</th><th>Traslado</th><th>Comentario</th><th>Cargado</th><th>Estado</th></tr></thead>
         <tbody id="t-si"></tbody>
       </table><p class="empty" id="e-si" hidden>Todavía no hay confirmados.</p></div>
 
@@ -110,40 +104,35 @@
 </main>
 
 <script>
+  // Esta página no pide clave, así que el servicio no entrega los DNI.
   const FUNCION = "https://tezcnqrzkpvqvumrjhqi.supabase.co/functions/v1/listado";
   const $ = id => document.getElementById(id);
-  let clave = "", vigentes = [];
+  let vigentes = [];
 
-  const fecha = iso => new Date(iso).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const fecha = iso => new Date(iso).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
   const celda = (tr, texto, cls) => { const td = document.createElement("td"); td.textContent = texto ?? ""; if (cls) td.className = cls; tr.appendChild(td); return td; };
   const porApellido = (a, b) => (a.apellido + " " + a.nombre).localeCompare(b.apellido + " " + b.nombre, "es", { sensitivity: "base" });
 
   async function cargar() {
-    const r = await fetch(FUNCION, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave }) });
-    if (r.status === 401) throw new Error("La clave no es correcta.");
-    if (r.status === 503) throw new Error("La clave de administración todavía no está configurada en Supabase.");
+    const r = await fetch(FUNCION, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
     if (!r.ok) throw new Error("No se pudo leer el listado. Probá de nuevo en un momento.");
     return (await r.json()).filas;
   }
 
   function pintar(filas) {
-    // De cada DNI vale la última respuesta; las anteriores se muestran tachadas.
-    const ultima = {};
-    filas.forEach(f => { if (f.asiste && f.dni) ultima[f.dni] = f.id; });
     const si = filas.filter(f => f.asiste).sort(porApellido);
     const no = filas.filter(f => !f.asiste).sort(porApellido);
-    vigentes = si.filter(f => ultima[f.dni] === f.id);
+    vigentes = si.filter(f => !f.repetido);
 
     const tsi = $("t-si"); tsi.textContent = "";
     let n = 0;
     si.forEach(f => {
-      const dup = ultima[f.dni] !== f.id;
-      const tr = document.createElement("tr"); if (dup) tr.className = "dup";
-      celda(tr, dup ? "" : String(++n), "num");
-      celda(tr, f.apellido); celda(tr, f.nombre); celda(tr, f.dni, "num"); celda(tr, f.traslado);
+      const tr = document.createElement("tr"); if (f.repetido) tr.className = "dup";
+      celda(tr, f.repetido ? "" : String(++n), "num");
+      celda(tr, f.apellido); celda(tr, f.nombre); celda(tr, f.traslado);
       celda(tr, f.comentario, "c"); celda(tr, fecha(f.creado), "num");
       const est = celda(tr, "", "est"); const p = document.createElement("span");
-      p.className = "pill" + (dup ? " dup" : ""); p.textContent = dup ? "Repetido" : "Confirmado"; est.appendChild(p);
+      p.className = "pill" + (f.repetido ? " dup" : ""); p.textContent = f.repetido ? "Repetido" : "Confirmado"; est.appendChild(p);
       tsi.appendChild(tr);
     });
     $("e-si").hidden = si.length > 0;
@@ -162,46 +151,28 @@
     $("n-autos").textContent = cuenta("Voy en mi auto");
     $("n-otro").textContent = cuenta("Voy en el auto de otro invitado");
     $("n-remis").textContent = cuenta("Voy en remís o app");
-    $("stamp").textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+    $("stamp").textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false });
   }
 
-  $("login").addEventListener("submit", async e => {
-    e.preventDefault();
-    $("msg").textContent = ""; $("entrar").disabled = true;
-    clave = $("clave").value;
-    try { pintar(await cargar()); $("login").hidden = true; $("panel").hidden = false; $("clave").value = ""; }
-    catch (err) { $("msg").textContent = err.message; }
-    finally { $("entrar").disabled = false; }
-  });
-
-  $("actualizar").addEventListener("click", async () => {
+  async function refrescar() {
     $("actualizar").disabled = true;
-    try { pintar(await cargar()); } catch (err) { $("stamp").textContent = err.message; }
+    try { pintar(await cargar()); $("msg").hidden = true; $("panel").hidden = false; }
+    catch (err) { $("msg").hidden = false; $("msg").textContent = err.message; }
     finally { $("actualizar").disabled = false; }
-  });
+  }
 
-  function aviso(boton, texto) { const o = boton.textContent; boton.textContent = texto; setTimeout(() => { boton.textContent = o; }, 2200); }
-
-  $("copiar").addEventListener("click", async () => {
-    const lineas = [
-      "Evento: Dinner & Drinks - martes 15/12/2026, 20:00 a 00:00 hs",
-      "Comunidad y lote: Los Corrales 19",
-      "Cantidad de invitados: " + vigentes.length,
-      "Horario aproximado de llegada: 20:00 hs",
-      ""
-    ].concat(vigentes.map((f, i) => (i + 1) + ". " + f.apellido + ", " + f.nombre + " - DNI " + f.dni));
-    try { await navigator.clipboard.writeText(lineas.join("\n")); aviso($("copiar"), "Listado copiado"); }
-    catch (_) { aviso($("copiar"), "No se pudo copiar"); }
-  });
+  $("actualizar").addEventListener("click", refrescar);
 
   $("csv").addEventListener("click", () => {
     const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-    const filas = [["Nro", "Apellido", "Nombre", "DNI", "Traslado", "Comentario", "Cargado"]]
-      .concat(vigentes.map((f, i) => [i + 1, f.apellido, f.nombre, f.dni, f.traslado, f.comentario, fecha(f.creado)]));
-    const blob = new Blob(["﻿" + filas.map(r => r.map(q).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const filas = [["Nro", "Apellido", "Nombre", "Traslado", "Comentario", "Cargado"]]
+      .concat(vigentes.map((f, i) => [i + 1, f.apellido, f.nombre, f.traslado, f.comentario, fecha(f.creado)]));
+    const blob = new Blob(["\ufeff" + filas.map(r => r.map(q).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "inscriptos-dinner-drinks.csv";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
+
+  refrescar();
 </script>
 </body>
 </html>
