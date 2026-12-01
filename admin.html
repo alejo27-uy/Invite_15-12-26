@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Inscriptos Dinner & Drinks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Misma paleta que la invitación; página de trabajo: resumen arriba, tabla abajo. */
+  :root {
+    color-scheme: light;
+    --paper: #f7efec;
+    --card: #fffaf7;
+    --ink: #2b2623;
+    --ink-soft: #6d635c;
+    --gold: #a9770c;
+    --line: #dfcfae;
+    --no: #8a3a2a;
+    --display: "Cormorant Garamond", "Times New Roman", serif;
+    --body: "Lora", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+  main { max-width: 1000px; margin: 0 auto; padding: 28px 20px 60px; display: flex; flex-direction: column; gap: 24px; }
+  h1 { font-family: var(--display); font-weight: 400; color: var(--gold); font-size: clamp(36px, 7vw, 52px); line-height: 1; margin: 0; }
+  .sub { color: var(--ink-soft); margin: 6px 0 0; }
+  [hidden] { display: none !important; }
+
+  .login { max-width: 380px; display: flex; flex-direction: column; gap: 12px; }
+  label { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+  input[type=password] { font: inherit; font-size: 17px; width: 100%; padding: 10px 2px; border: 0; border-bottom: 1px solid var(--gold); background: transparent; color: var(--ink); border-radius: 0; }
+  input[type=password]:focus-visible { outline: 0; border-bottom-width: 2px; padding-bottom: 9px; }
+  button { font: inherit; cursor: pointer; border-radius: 2px; }
+  .primary { background: var(--gold); color: #fff; border: 0; padding: 13px 18px; font-weight: 600; font-size: 16px; }
+  .ghost { background: none; border: 1px solid var(--gold); color: var(--gold); padding: 9px 14px; font-size: 15px; }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  button[disabled] { opacity: .6; cursor: progress; }
+  .msg { color: var(--no); margin: 0; min-height: 1.4em; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--line); padding: 14px 16px; }
+  .tile b { display: block; font-family: var(--display); font-weight: 500; font-size: 40px; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .tile span { font-size: 14px; color: var(--ink-soft); }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .bar .stamp { margin-left: auto; font-size: 14px; color: var(--ink-soft); }
+
+  .wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 15px; }
+  th { text-align: left; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); font-weight: 600; padding: 12px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid #efe4d2; vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.c { color: var(--ink-soft); max-width: 260px; }
+  .pill { display: inline-block; font-size: 13px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); white-space: nowrap; }
+  .pill.no { border-color: var(--no); color: var(--no); }
+  .pill.dup { border-color: var(--ink-soft); color: var(--ink-soft); }
+  tr.dup td { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: #c9b9a4; }
+  tr.dup td:last-child, tr.dup td.est { text-decoration: none; }
+  h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 8px 0 -8px; }
+  .empty { padding: 18px; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Inscriptos</h1>
+    <p class="sub">Dinner &amp; Drinks · martes 15 de diciembre · Los Corrales 19, Ayres de Pilar</p>
+  </header>
+
+  <form class="login" id="login">
+    <label for="clave">Clave de administración</label>
+    <input type="password" id="clave" autocomplete="current-password" required>
+    <button class="primary" id="entrar" type="submit">Ver inscriptos</button>
+    <p class="msg" id="msg" role="alert"></p>
+  </form>
+
+  <section id="panel" hidden>
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="tiles">
+        <div class="tile"><b id="n-si">0</b><span>confirmados</span></div>
+        <div class="tile"><b id="n-no">0</b><span>no vienen</span></div>
+        <div class="tile"><b id="n-autos">0</b><span>autos para estacionar</span></div>
+        <div class="tile"><b id="n-otro">0</b><span>vienen con otro invitado</span></div>
+        <div class="tile"><b id="n-remis">0</b><span>en remís o app</span></div>
+      </div>
+
+      <div class="bar">
+        <button class="ghost" id="actualizar" type="button">Actualizar</button>
+        <button class="ghost" id="copiar" type="button">Copiar listado para la guardia</button>
+        <button class="ghost" id="csv" type="button">Descargar CSV</button>
+        <span class="stamp" id="stamp"></span>
+      </div>
+
+      <h2>Confirmados</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>#</th><th>Apellido</th><th>Nombre</th><th>DNI</th><th>Traslado</th><th>Comentario</th><th>Cargado</th><th>Estado</th></tr></thead>
+        <tbody id="t-si"></tbody>
+      </table><p class="empty" id="e-si" hidden>Todavía no hay confirmados.</p></div>
+
+      <h2>No vienen</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>#</th><th>Apellido</th><th>Nombre</th><th>Comentario</th><th>Cargado</th></tr></thead>
+        <tbody id="t-no"></tbody>
+      </table><p class="empty" id="e-no" hidden>Nadie avisó que no viene.</p></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const FUNCION = "https://tezcnqrzkpvqvumrjhqi.supabase.co/functions/v1/listado";
+  const $ = id => document.getElementById(id);
+  let clave = "", vigentes = [];
+
+  const fecha = iso => new Date(iso).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const celda = (tr, texto, cls) => { const td = document.createElement("td"); td.textContent = texto ?? ""; if (cls) td.className = cls; tr.appendChild(td); return td; };
+  const porApellido = (a, b) => (a.apellido + " " + a.nombre).localeCompare(b.apellido + " " + b.nombre, "es", { sensitivity: "base" });
+
+  async function cargar() {
+    const r = await fetch(FUNCION, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave }) });
+    if (r.status === 401) throw new Error("La clave no es correcta.");
+    if (r.status === 503) throw new Error("La clave de administración todavía no está configurada en Supabase.");
+    if (!r.ok) throw new Error("No se pudo leer el listado. Probá de nuevo en un momento.");
+    return (await r.json()).filas;
+  }
+
+  function pintar(filas) {
+    // De cada DNI vale la última respuesta; las anteriores se muestran tachadas.
+    const ultima = {};
+    filas.forEach(f => { if (f.asiste && f.dni) ultima[f.dni] = f.id; });
+    const si = filas.filter(f => f.asiste).sort(porApellido);
+    const no = filas.filter(f => !f.asiste).sort(porApellido);
+    vigentes = si.filter(f => ultima[f.dni] === f.id);
+
+    const tsi = $("t-si"); tsi.textContent = "";
+    let n = 0;
+    si.forEach(f => {
+      const dup = ultima[f.dni] !== f.id;
+      const tr = document.createElement("tr"); if (dup) tr.className = "dup";
+      celda(tr, dup ? "" : String(++n), "num");
+      celda(tr, f.apellido); celda(tr, f.nombre); celda(tr, f.dni, "num"); celda(tr, f.traslado);
+      celda(tr, f.comentario, "c"); celda(tr, fecha(f.creado), "num");
+      const est = celda(tr, "", "est"); const p = document.createElement("span");
+      p.className = "pill" + (dup ? " dup" : ""); p.textContent = dup ? "Repetido" : "Confirmado"; est.appendChild(p);
+      tsi.appendChild(tr);
+    });
+    $("e-si").hidden = si.length > 0;
+
+    const tno = $("t-no"); tno.textContent = "";
+    no.forEach((f, i) => {
+      const tr = document.createElement("tr");
+      celda(tr, String(i + 1), "num"); celda(tr, f.apellido); celda(tr, f.nombre); celda(tr, f.comentario, "c"); celda(tr, fecha(f.creado), "num");
+      tno.appendChild(tr);
+    });
+    $("e-no").hidden = no.length > 0;
+
+    const cuenta = t => vigentes.filter(f => f.traslado === t).length;
+    $("n-si").textContent = vigentes.length;
+    $("n-no").textContent = no.length;
+    $("n-autos").textContent = cuenta("Voy en mi auto");
+    $("n-otro").textContent = cuenta("Voy en el auto de otro invitado");
+    $("n-remis").textContent = cuenta("Voy en remís o app");
+    $("stamp").textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  $("login").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("msg").textContent = ""; $("entrar").disabled = true;
+    clave = $("clave").value;
+    try { pintar(await cargar()); $("login").hidden = true; $("panel").hidden = false; $("clave").value = ""; }
+    catch (err) { $("msg").textContent = err.message; }
+    finally { $("entrar").disabled = false; }
+  });
+
+  $("actualizar").addEventListener("click", async () => {
+    $("actualizar").disabled = true;
+    try { pintar(await cargar()); } catch (err) { $("stamp").textContent = err.message; }
+    finally { $("actualizar").disabled = false; }
+  });
+
+  function aviso(boton, texto) { const o = boton.textContent; boton.textContent = texto; setTimeout(() => { boton.textContent = o; }, 2200); }
+
+  $("copiar").addEventListener("click", async () => {
+    const lineas = [
+      "Evento: Dinner & Drinks - martes 15/12/2026, 20:00 a 00:00 hs",
+      "Comunidad y lote: Los Corrales 19",
+      "Cantidad de invitados: " + vigentes.length,
+      "Horario aproximado de llegada: 20:00 hs",
+      ""
+    ].concat(vigentes.map((f, i) => (i + 1) + ". " + f.apellido + ", " + f.nombre + " - DNI " + f.dni));
+    try { await navigator.clipboard.writeText(lineas.join("\n")); aviso($("copiar"), "Listado copiado"); }
+    catch (_) { aviso($("copiar"), "No se pudo copiar"); }
+  });
+
+  $("csv").addEventListener("click", () => {
+    const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    const filas = [["Nro", "Apellido", "Nombre", "DNI", "Traslado", "Comentario", "Cargado"]]
+      .concat(vigentes.map((f, i) => [i + 1, f.apellido, f.nombre, f.dni, f.traslado, f.comentario, fecha(f.creado)]));
+    const blob = new Blob(["﻿" + filas.map(r => r.map(q).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "inscriptos-dinner-drinks.csv";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+</script>
+</body>
+</html>
